@@ -81,7 +81,6 @@
       background: white;
       position: relative;
       box-sizing: border-box;
-      padding: 20mm;
       box-shadow: 0 0 10px rgba(0,0,0,0.2);
     }
     .hoek {
@@ -104,19 +103,6 @@
     .linksonder { bottom: 7mm; left: 7mm; }
     .rechtsonder { bottom: 7mm; right: 7mm; }
 
-    .tekenvak {
-      width: 100%;
-      height: 100%;
-      border: 1px dashed #ddd;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      padding-bottom: 8mm;
-      box-sizing: border-box;
-      color: #999;
-      font-size: 12px;
-    }
     @media print {
       body { background: white; padding: 0; }
       .blad { box-shadow: none; }
@@ -152,7 +138,6 @@
     <div class="hoek rechtsboven"></div>
     <div class="hoek linksonder"></div>
     <div class="hoek rechtsonder"></div>
-    <div class="tekenvak">Teken binnen de vier hoekmarkeringen</div>
   </div>
 
   <script>
@@ -199,16 +184,6 @@
       tekenHoek(7, 297 - 7 - 23);
       tekenHoek(210 - 7 - 23, 297 - 7 - 23);
 
-      ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = "#cccccc";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(20 * schaal, 20 * schaal, (210 - 40) * schaal, (297 - 40) * schaal);
-
-      ctx.fillStyle = "#999999";
-      ctx.font = "22px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Teken binnen de vier hoekmarkeringen", c.width / 2, (297 - 26) * schaal);
-
       return c;
     }
 
@@ -250,3 +225,4 @@
   </script>
 </body>
 </html>
+
