@@ -17,22 +17,22 @@
       top: 20px;
       right: 20px;
       background: white;
-      padding: 15px;
-      border-radius: 16px;
+      padding: 12px;
+      border-radius: 14px;
       box-shadow: 0 4px 15px rgba(0,0,0,0.15);
       text-align: center;
       z-index: 10;
     }
     #qr-img {
-      width: 150px;
-      height: 150px;
+      width: 120px;
+      height: 120px;
       display: block;
       margin: 0 auto;
     }
     #qr-box p {
-      margin: 10px 0 0 0;
+      margin: 8px 0 0 0;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 13px;
       color: #333;
     }
     #menu {
@@ -45,16 +45,51 @@
       font-size: 13px;
       z-index: 10;
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
     }
     button {
       border: none;
       background: #e0e4eb;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 6px;
       cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      color: #222;
+    }
+    button:hover {
+      background: #d0d6e0;
+    }
+    #volledigKnop {
+      background: #0066ff;
+      color: white;
+    }
+    #volledigKnop:hover {
+      background: #0052cc;
+    }
+    #terugKnop {
+      display: none;
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.5);
+      color: #333;
+      padding: 6px 10px;
       font-size: 12px;
+      border-radius: 8px;
+      z-index: 20;
+    }
+    #terugKnop:hover {
+      background: rgba(255, 255, 255, 0.95);
+    }
+    body.presentatie #qr-box,
+    body.presentatie #menu {
+      display: none;
+    }
+    body.presentatie #terugKnop {
+      display: block;
     }
     canvas { display: block; }
   </style>
@@ -67,34 +102,55 @@
   </div>
 
   <div id="menu">
-  <label style="cursor:pointer;">🖼️ Eigen achtergrond
-    <input type="file" id="bgUpload" accept="image/*" style="display:none;">
-  </label>
-  <button onclick="window.open('kleurplaat.html', '_blank')">🖨️ Kleurplaat printen</button>
-  <button id="wisKnop">🗑️ Bord leegmaken</button>
-</div>
+    <label style="cursor:pointer;">🖼️ Achtergrond
+      <input type="file" id="bgUpload" accept="image/*" style="display:none;">
+    </label>
+    <button onclick="window.open('kleurplaat.html', '_blank')">🖨️ Kleurplaat</button>
+    <button id="wisKnop">🗑️ Leegmaken</button>
+    <button id="volledigKnop">⛶ Volledig scherm</button>
+  </div>
 
+  <button id="terugKnop">✕ Menu tonen</button>
 
   <canvas id="wereld"></canvas>
 
   <script>
-    // PLAK HIER JOUW FIREBASE DATABASE URL (bijv. https://firebasedatabase.app)
-    const DATABASE_URL = "https://klas-ar-default-rtdb.europe-west1.firebasedatabase.app";
+    const DATABASE_URL = "https://klas-ar-default-rtdb." + "europe-west1.firebasedatabase.app";
 
-    // 1. Genereer de QR-code als afbeelding
     const huidigeUrl = window.location.href.split('?')[0];
     const basisUrl = huidigeUrl.substring(0, huidigeUrl.lastIndexOf('/') + 1);
     const scanUrl = basisUrl + "scan.html";
-document.getElementById("qr-img").src =
+    document.getElementById("qr-img").src =
       "https://api." + "qrserver." + "com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(scanUrl);
 
-    // 2. Eigen achtergrond instellen
+    const volledigKnop = document.getElementById("volledigKnop");
+    const terugKnop = document.getElementById("terugKnop");
+
+    volledigKnop.addEventListener("click", () => {
+      document.body.classList.add("presentatie");
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    });
+
+    terugKnop.addEventListener("click", () => {
+      document.body.classList.remove("presentatie");
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) {
+        document.body.classList.remove("presentatie");
+      }
+    });
+
     document.getElementById("bgUpload").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (file) document.body.style.backgroundImage = `url(${URL.createObjectURL(file)})`;
     });
 
-    // 3. Canvas animatie opzetten
     const canvas = document.getElementById("wereld");
     const ctx = canvas.getContext("2d");
     const figuren = [];
@@ -120,9 +176,7 @@ document.getElementById("qr-img").src =
     }
     animeer();
 
-    // 4. Haal elke 2 seconden nieuwe tekeningen op uit Firebase
     async function haalTekeningenOp() {
-      if (!DATABASE_URL.startsWith("https://")) return;
       try {
         const res = await fetch(DATABASE_URL + "/tekeningen.json");
         const data = await res.json();
@@ -150,13 +204,10 @@ document.getElementById("qr-img").src =
     setInterval(haalTekeningenOp, 2000);
     haalTekeningenOp();
 
-    // 5. Bord leegmaken voor een nieuwe les
     document.getElementById("wisKnop").addEventListener("click", async () => {
       figuren.length = 0;
       bekendeIds.clear();
-      if (DATABASE_URL.startsWith("https://")) {
-        await fetch(DATABASE_URL + "/tekeningen.json", { method: "DELETE" });
-      }
+      await fetch(DATABASE_URL + "/tekeningen.json", { method: "DELETE" });
     });
   </script>
 </body>
