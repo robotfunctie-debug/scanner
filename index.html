@@ -83,8 +83,8 @@
     const huidigeUrl = window.location.href.split('?')[0];
     const basisUrl = huidigeUrl.substring(0, huidigeUrl.lastIndexOf('/') + 1);
     const scanUrl = basisUrl + "scan.html";
-    document.getElementById("qr-img").src =
-      "https://qrserver.com" + encodeURIComponent(scanUrl);
+document.getElementById("qr-img").src =
+      "https://api." + "qrserver." + "com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(scanUrl);
 
     // 2. Eigen achtergrond instellen
     document.getElementById("bgUpload").addEventListener("change", (e) => {
