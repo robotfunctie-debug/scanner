@@ -17,6 +17,27 @@
       text-align: center;
       padding: 20px;
     }
+    .klas-balk {
+      background: white;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      font-size: 15px;
+      font-weight: bold;
+      color: #333;
+    }
+    .klas-balk input {
+      width: 75px;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px 8px;
+      border: 2px solid #0066ff;
+      border-radius: 8px;
+      color: #0066ff;
+      margin-left: 6px;
+    }
     .knop {
       background: #0066ff;
       color: white;
@@ -54,6 +75,10 @@
 </head>
 <body>
 
+  <div class="klas-balk">
+    Klascode: <input type="text" id="klasInput" maxlength="4" placeholder="1234">
+  </div>
+
   <h2>Zet je tekening op het bord</h2>
   <p>Zorg dat de <strong>4 zwarte hoekvierkantjes</strong> in beeld zijn.</p>
 
@@ -67,6 +92,13 @@
   <script>
     const DATABASE_URL = "https://klas-ar-default-rtdb." + "europe-west1.firebasedatabase.app";
 
+    // Lees automatisch de klascode uit de QR-code URL (?klas=1234)
+    const params = new URLSearchParams(window.location.search);
+    const klasInput = document.getElementById("klasInput");
+    if (params.get("klas")) {
+      klasInput.value = params.get("klas");
+    }
+
     const cameraInput = document.getElementById("cameraInput");
     const status = document.getElementById("status");
     const preview = document.getElementById("preview");
@@ -75,16 +107,24 @@
     cameraInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
+
+      const klasCode = klasInput.value.trim();
+      if (klasCode.length !== 4) {
+        status.className = "fout";
+        status.innerText = "❌ Vul eerst de 4-cijferige klascode van het digibord in.";
+        return;
+      }
+
       status.className = "";
       status.innerText = "Bezig met randen wegknippen en tekening vrijmaken...";
       preview.style.display = "none";
 
       const img = new Image();
-      img.onload = () => verwerkTekening(img);
+      img.onload = () => verwerkTekening(img, klasCode);
       img.src = URL.createObjectURL(file);
     });
 
-    async function verwerkTekening(img) {
+    async function verwerkTekening(img, klasCode) {
       const temp = document.createElement("canvas");
       const tCtx = temp.getContext("2d");
       const b = 600;
@@ -258,41 +298,35 @@
       if (zichtbarePixels < 50 || figMaxX <= figMinX || figMaxY <= figMinY) {
         status.className = "fout";
         status.innerText = "❌ Ik zie nog geen tekening in het midden van het blad.";
-        return;
-      }
-
-      const pad = 4;
-      const cropX = Math.max(0, figMinX - pad);
-      const cropY = Math.max(0, figMinY - pad);
-      const cropB = Math.min(snijB - cropX, (figMaxX - figMinX) + pad * 2);
-      const cropH = Math.min(snijH - cropY, (figMaxY - figMinY) + pad * 2);
-
-      const maxZijde = 210;
-      let doelBreedte, doelHoogte;
-      if (cropB >= cropH) {
-        doelBreedte = maxZijde;
-        doelHoogte = Math.max(20, Math.round((cropH / cropB) * maxZijde));
-      } else {
-        doelHoogte = maxZijde;
-        doelBreedte = Math.max(20, Math.round((cropB / cropH) * maxZijde));
-      }
-
-      preview.width = doelBreedte;
-      preview.height = doelHoogte;
-      ctx.drawImage(binnenCanvas, cropX, cropY, cropB, cropH, 0, 0, doelBreedte, doelHoogte);
-      preview.style.display = "block";
-
-      const plaatjeBase64 = preview.toDataURL("image/png");
-
-      try {
-        const res = await fetch(DATABASE_URL + "/tekeningen.json", {
-          method: "POST",
-          body: JSON.stringify({ afbeelding: plaatjeBase64, tijd: Date.now() })
-        });
-        if (res.ok) {
-//Wees voorzichtig met code.
+return;
+}
+const pad = 4;
+const cropX = Math.max(0, figMinX - pad);
+const cropY = Math.max(0, figMinY - pad);
+const cropB = Math.min(snijB - cropX, (figMaxX - figMinX) + pad * 2);
+const cropH = Math.min(snijH - cropY, (figMaxY - figMinY) + pad * 2);
+const maxZijde = 210;
+let doelBreedte, doelHoogte;
+if (cropB >= cropH) {
+doelBreedte = maxZijde;
+doelHoogte = Math.max(20, Math.round((cropH / cropB) * maxZijde));
+} else {
+doelHoogte = maxZijde;
+doelBreedte = Math.max(20, Math.round((cropB / cropH) * maxZijde));
+}
+preview.width = doelBreedte;
+preview.height = doelHoogte;
+ctx.drawImage(binnenCanvas, cropX, cropY, cropB, cropH, 0, 0, doelBreedte, doelHoogte);
+preview.style.display = "block";
+const plaatjeBase64 = preview.toDataURL("image/png");
+try {
+const res = await fetch(DATABASE_URL + "/klassen/" + klasCode + ".json", {
+method: "POST",
+body: JSON.stringify({ afbeelding: plaatjeBase64, tijd: Date.now() })
+});
+if (res.ok) {
 status.className = "succes";
-status.innerText = "✅ Gelukt! De randen zijn weggeknipt en je tekening staat op het bord!";
+status.innerText = "✅ Gelukt! Je tekening staat nu op bord " + klasCode + "!";
 } else {
 status.className = "fout";
 status.innerText = "❌ Fout bij verzenden naar database.";
