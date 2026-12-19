@@ -1,3 +1,4 @@
+html
 <!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -178,11 +179,9 @@
       c.width = 1240;
       c.height = 1754;
 
-      // Witte achtergrond
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, c.width, c.height);
 
-      // 4 zwarte hoekvierkantjes (7mm van de rand)
       function tekenHoek(xMm, yMm) {
         const x = xMm * schaal;
         const y = yMm * schaal;
@@ -204,7 +203,6 @@
       tekenHoek(7, 297 - 7 - 23);
       tekenHoek(210 - 7 - 23, 297 - 7 - 23);
 
-      // Kleurplaat in het midden tekenen (strakke zwarte lijnen)
       ctx.save();
       ctx.translate(c.width / 2, c.height / 2);
       ctx.strokeStyle = "black";
@@ -214,12 +212,10 @@
       ctx.lineJoin = "round";
 
       if (keuze === "vis") {
-        // Lichaam
         ctx.beginPath();
         ctx.ellipse(-40, 0, 260, 160, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        // Staart
         ctx.beginPath();
         ctx.moveTo(220, 0);
         ctx.lineTo(360, -130);
@@ -227,16 +223,13 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Rugvin
         ctx.beginPath();
         ctx.moveTo(-100, -155);
         ctx.quadraticCurveTo(-20, -260, 80, -145);
         ctx.stroke();
-        // Kieuw
         ctx.beginPath();
         ctx.arc(-130, 0, 90, -0.8, 0.8);
         ctx.stroke();
-        // Oog
         ctx.beginPath();
         ctx.arc(-200, -40, 28, 0, Math.PI * 2);
         ctx.stroke();
@@ -245,7 +238,6 @@
         ctx.arc(-205, -40, 12, 0, Math.PI * 2);
         ctx.fill();
       } else if (keuze === "raket") {
-        // Romp
         ctx.beginPath();
         ctx.moveTo(0, -340);
         ctx.quadraticCurveTo(170, -120, 130, 200);
@@ -254,7 +246,6 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Vleugels
         ctx.beginPath();
         ctx.moveTo(-135, 60);
         ctx.lineTo(-240, 230);
@@ -267,17 +258,14 @@
         ctx.lineTo(130, 190);
         ctx.closePath();
         ctx.stroke();
-        // Raampje
         ctx.beginPath();
         ctx.arc(0, -80, 65, 0, Math.PI * 2);
         ctx.stroke();
-        // Vlam
         ctx.beginPath();
         ctx.moveTo(-80, 200);
         ctx.quadraticCurveTo(0, 380, 80, 200);
         ctx.stroke();
       } else if (keuze === "vlinder") {
-        // Vleugels links & rechts
         for (let kant of [-1, 1]) {
           ctx.beginPath();
           ctx.ellipse(kant * 170, -90, 150, 120, kant * -0.3, 0, Math.PI * 2);
@@ -287,28 +275,23 @@
           ctx.ellipse(kant * 140, 110, 120, 95, kant * 0.3, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          // Stippen op vleugel
           ctx.beginPath();
           ctx.arc(kant * 180, -90, 45, 0, Math.PI * 2);
           ctx.stroke();
-          // Voelspriet
           ctx.beginPath();
           ctx.moveTo(kant * 10, -190);
           ctx.quadraticCurveTo(kant * 60, -290, kant * 100, -280);
           ctx.stroke();
         }
-        // Lijfje
         ctx.beginPath();
         ctx.ellipse(0, 10, 28, 210, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else if (keuze === "auto") {
-        // Onderkant auto
         ctx.beginPath();
         ctx.roundRect(-300, -20, 600, 140, 30);
         ctx.fill();
         ctx.stroke();
-        // Dak
         ctx.beginPath();
         ctx.moveTo(-180, -20);
         ctx.lineTo(-110, -150);
@@ -317,7 +300,6 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Ramen
         ctx.beginPath();
         ctx.moveTo(-145, -35);
         ctx.lineTo(-95, -130);
@@ -332,7 +314,6 @@
         ctx.lineTo(155, -35);
         ctx.closePath();
         ctx.stroke();
-        // Wielen
         for (let wx of [-180, 180]) {
           ctx.fillStyle = "white";
           ctx.beginPath();
@@ -351,22 +332,26 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      }
 
-}
-ctx.restore();
-}
-function downloadBestand(type) {
-dropdownMenu.classList.remove("open");
-if (type === "pdf") {
-window.print();
-return;
-}
-const naam = "kleurplaat-" + keuzeMenu.value;
-const link = document.createElement("a");
-if (type === "png") {
-link.download = naam + ".png";
-link.href = voorbeeldCanvas.toDataURL("image/png");
-} else if (type === "jpg") {
+      ctx.restore();
+    }
+
+    function downloadBestand(type) {
+      dropdownMenu.classList.remove("open");
+
+      if (type === "pdf") {
+        window.print();
+        return;
+      }
+
+      const naam = "kleurplaat-" + keuzeMenu.value;
+      const link = document.createElement("a");
+
+      if (type === "png") {
+        link.download = naam + ".png";
+        link.href = voorbeeldCanvas.toDataURL("image/png");
+      } else if (type === "jpg") { 
 link.download = naam + ".jpg";
 link.href = voorbeeldCanvas.toDataURL("image/jpeg", 0.92);
 } else if (type === "webp") {
@@ -381,7 +366,6 @@ link.href = URL.createObjectURL(blob);
 }
 link.click();
 }
-// Teken direct de eerste kleurplaat bij het openen
 tekenOpCanvas(voorbeeldCanvas, keuzeMenu.value);
 
 
@@ -390,9 +374,7 @@ tekenOpCanvas(voorbeeldCanvas, keuzeMenu.value);
 
 ---
 
-### Stap 2: Zet ook een knop naar de kleurplaten op je digibord (`index.html`)
-Wil je dat er op je digibord naast `🖨️ Leeg blad` ook een knop **`🎨 Kleurplaten`** staat?
-1. Open **`index.html`** op GitHub en klik op het **potloodje (✏️)**.
-2. Voeg bij `<div id="menu">` deze extra knop toe:
-   ```html
-   <button onclick="window.open('kleurplaten.html', '_blank')">🎨 Kleurplaten</button>
+### Eén laatste check in `index.html`:
+Zorg dat de knop in **`index.html`** naar dit nieuwe bestand verwijst:
+```html
+<button onclick="window.open('kleurplaat_keuze.html', '_blank')">🎨 Kleurplaten</button>
