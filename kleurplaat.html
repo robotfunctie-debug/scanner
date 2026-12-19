@@ -81,28 +81,28 @@
       background: white;
       position: relative;
       box-sizing: border-box;
-      padding: 28mm;
+      padding: 20mm;
       box-shadow: 0 0 10px rgba(0,0,0,0.2);
     }
     .hoek {
-      width: 18mm;
-      height: 18mm;
-      border: 4mm solid black;
+      width: 16mm;
+      height: 16mm;
+      border: 3.5mm solid black;
       position: absolute;
     }
     .hoek::after {
       content: "";
-      width: 6mm;
-      height: 6mm;
+      width: 5mm;
+      height: 5mm;
       background: black;
       position: absolute;
-      top: 6mm;
-      left: 6mm;
+      top: 5.5mm;
+      left: 5.5mm;
     }
-    .linksboven { top: 15mm; left: 15mm; }
-    .rechtsboven { top: 15mm; right: 15mm; }
-    .linksonder { bottom: 15mm; left: 15mm; }
-    .rechtsonder { bottom: 15mm; right: 15mm; }
+    .linksboven { top: 7mm; left: 7mm; }
+    .rechtsboven { top: 7mm; right: 7mm; }
+    .linksonder { bottom: 7mm; left: 7mm; }
+    .rechtsonder { bottom: 7mm; right: 7mm; }
 
     .tekenvak {
       width: 100%;
@@ -112,7 +112,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      padding-bottom: 10mm;
+      padding-bottom: 8mm;
       box-sizing: border-box;
       color: #999;
       font-size: 12px;
@@ -159,7 +159,6 @@
     const hoofdKnop = document.getElementById("hoofdKnop");
     const dropdownMenu = document.getElementById("dropdownMenu");
 
-    // Open en sluit het dropdown-menu
     hoofdKnop.addEventListener("click", (e) => {
       e.stopPropagation();
       dropdownMenu.classList.toggle("open");
@@ -169,7 +168,6 @@
       dropdownMenu.classList.remove("open");
     });
 
-    // Teken het A4-blad op een scherp canvas
     function maakA4Canvas() {
       const c = document.createElement("canvas");
       const ctx = c.getContext("2d");
@@ -183,10 +181,10 @@
       function tekenHoek(xMm, yMm) {
         const x = xMm * schaal;
         const y = yMm * schaal;
-        const buiten = 26 * schaal;
-        const rand = 4 * schaal;
-        const binnen = 6 * schaal;
-        const binnenOffset = 10 * schaal;
+        const buiten = 23 * schaal;
+        const rand = 3.5 * schaal;
+        const binnen = 5 * schaal;
+        const binnenOffset = 9 * schaal;
 
         ctx.lineWidth = rand;
         ctx.strokeStyle = "black";
@@ -196,25 +194,24 @@
         ctx.fillRect(x + binnenOffset, y + binnenOffset, binnen, binnen);
       }
 
-      tekenHoek(15, 15);
-      tekenHoek(210 - 15 - 26, 15);
-      tekenHoek(15, 297 - 15 - 26);
-      tekenHoek(210 - 15 - 26, 297 - 15 - 26);
+      tekenHoek(7, 7);
+      tekenHoek(210 - 7 - 23, 7);
+      tekenHoek(7, 297 - 7 - 23);
+      tekenHoek(210 - 7 - 23, 297 - 7 - 23);
 
       ctx.setLineDash([8, 8]);
       ctx.strokeStyle = "#cccccc";
       ctx.lineWidth = 2;
-      ctx.strokeRect(28 * schaal, 28 * schaal, (210 - 56) * schaal, (297 - 56) * schaal);
+      ctx.strokeRect(20 * schaal, 20 * schaal, (210 - 40) * schaal, (297 - 40) * schaal);
 
       ctx.fillStyle = "#999999";
       ctx.font = "22px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Teken binnen de vier hoekmarkeringen", c.width / 2, (297 - 36) * schaal);
+      ctx.fillText("Teken binnen de vier hoekmarkeringen", c.width / 2, (297 - 26) * schaal);
 
       return c;
     }
 
-    // Verwerk de gekozen download-extensie
     function downloadBestand(type) {
       dropdownMenu.classList.remove("open");
 
