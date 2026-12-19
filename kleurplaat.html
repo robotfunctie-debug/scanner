@@ -15,8 +15,9 @@
     }
     .actie-balk {
       margin-bottom: 18px;
-      display: flex;
-      gap: 12px;
+      position: relative;
+      display: inline-block;
+      z-index: 20;
     }
     .knop {
       background: #0066ff;
@@ -31,6 +32,48 @@
     }
     .knop:hover {
       background: #0052cc;
+    }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-top: 8px;
+      background: white;
+      min-width: 230px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .dropdown-menu.open {
+      display: block;
+    }
+    .dropdown-item {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      background: white;
+      text-align: left;
+      font-size: 14px;
+      color: #222;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .dropdown-item:last-child {
+      border-bottom: none;
+    }
+    .dropdown-item:hover {
+      background: #f0f6ff;
+      color: #0066ff;
+      font-weight: bold;
+    }
+    .extensie {
+      color: #888;
+      font-weight: normal;
+      font-size: 12px;
     }
     .blad {
       width: 210mm;
@@ -84,7 +127,24 @@
 <body>
 
   <div class="actie-balk">
-    <button class="knop" id="downloadKnop">⬇️ Downloaden</button>
+    <button class="knop" id="hoofdKnop">⬇️ Downloaden ▾</button>
+    <div class="dropdown-menu" id="dropdownMenu">
+      <button class="dropdown-item" onclick="downloadBestand('png')">
+        <span>Afbeelding (PNG)</span><span class="extensie">.png</span>
+      </button>
+      <button class="dropdown-item" onclick="downloadBestand('jpg')">
+        <span>Afbeelding (JPG)</span><span class="extensie">.jpg</span>
+      </button>
+      <button class="dropdown-item" onclick="downloadBestand('webp')">
+        <span>Web-afbeelding</span><span class="extensie">.webp</span>
+      </button>
+      <button class="dropdown-item" onclick="downloadBestand('doc')">
+        <span>Word-document</span><span class="extensie">.doc</span>
+      </button>
+      <button class="dropdown-item" onclick="downloadBestand('pdf')">
+        <span>PDF / Printen</span><span class="extensie">.pdf</span>
+      </button>
+    </div>
   </div>
 
   <div class="blad">
@@ -96,19 +156,30 @@
   </div>
 
   <script>
-    document.getElementById("downloadKnop").addEventListener("click", () => {
-      // Teken een scherp A4-vel (1240 x 1754 pixels) met de 4 hoekmarkeringen
+    const hoofdKnop = document.getElementById("hoofdKnop");
+    const dropdownMenu = document.getElementById("dropdownMenu");
+
+    // Open en sluit het dropdown-menu
+    hoofdKnop.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dropdownMenu.classList.toggle("open");
+    });
+
+    document.addEventListener("click", () => {
+      dropdownMenu.classList.remove("open");
+    });
+
+    // Teken het A4-blad op een scherp canvas
+    function maakA4Canvas() {
       const c = document.createElement("canvas");
       const ctx = c.getContext("2d");
-      const schaal = 1240 / 210; // mm naar pixels
+      const schaal = 1240 / 210;
       c.width = 1240;
       c.height = 1754;
 
-      // Witte achtergrond
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, c.width, c.height);
 
-      // Hulpfunctie om een hoekmarkering te tekenen
       function tekenHoek(xMm, yMm) {
         const x = xMm * schaal;
         const y = yMm * schaal;
@@ -125,30 +196,60 @@
         ctx.fillRect(x + binnenOffset, y + binnenOffset, binnen, binnen);
       }
 
-      // De 4 hoeken (15mm vanaf de rand)
       tekenHoek(15, 15);
       tekenHoek(210 - 15 - 26, 15);
       tekenHoek(15, 297 - 15 - 26);
       tekenHoek(210 - 15 - 26, 297 - 15 - 26);
 
-      // Subtiel stippelkader in het midden
       ctx.setLineDash([8, 8]);
       ctx.strokeStyle = "#cccccc";
       ctx.lineWidth = 2;
       ctx.strokeRect(28 * schaal, 28 * schaal, (210 - 56) * schaal, (297 - 56) * schaal);
 
-      // Tekst onderin het tekenvak
       ctx.fillStyle = "#999999";
       ctx.font = "22px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("Teken binnen de vier hoekmarkeringen", c.width / 2, (297 - 36) * schaal);
 
-      // Download direct als PNG-bestand
+      return c;
+    }
+
+    // Verwerk de gekozen download-extensie
+    function downloadBestand(type) {
+      dropdownMenu.classList.remove("open");
+
+      if (type === "pdf") {
+        window.print();
+        return;
+      }
+
+      const canvas = maakA4Canvas();
       const link = document.createElement("a");
-      link.download = "ar-kleurplaat.png";
-      link.href = c.toDataURL("image/png");
+
+      if (type === "png") {
+        link.download = "ar-kleurplaat.png";
+        link.href = canvas.toDataURL("image/png");
+      } else if (type === "jpg") {
+        link.download = "ar-kleurplaat.jpg";
+        link.href = canvas.toDataURL("image/jpeg", 0.92);
+      } else if (type === "webp") {
+        link.download = "ar-kleurplaat.webp";
+        link.href = canvas.toDataURL("image/webp", 0.92);
+      } else if (type === "doc") {
+        const imgData = canvas.toDataURL("image/png");
+        const wordHtml = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
+          <head><meta charset='utf-8'></head>
+          <body style='margin:0;padding:0;text-align:center;'>
+            <img src='${imgData}' style='width:100%;max-width:750px;' />
+          </body></html>`;
+        const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+        link.download = "ar-kleurplaat.doc";
+        link.href = URL.createObjectURL(blob);
+      }
+
       link.click();
-    });
+    }
   </script>
 </body>
 </html>
