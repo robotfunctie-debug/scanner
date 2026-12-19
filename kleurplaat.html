@@ -8,9 +8,29 @@
       margin: 0;
       padding: 20px;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       background: #eee;
       font-family: sans-serif;
+    }
+    .actie-balk {
+      margin-bottom: 18px;
+      display: flex;
+      gap: 12px;
+    }
+    .knop {
+      background: #0066ff;
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    }
+    .knop:hover {
+      background: #0052cc;
     }
     .blad {
       width: 210mm;
@@ -57,10 +77,16 @@
     @media print {
       body { background: white; padding: 0; }
       .blad { box-shadow: none; }
+      .actie-balk { display: none; }
     }
   </style>
 </head>
 <body>
+
+  <div class="actie-balk">
+    <button class="knop" id="downloadKnop">⬇️ Downloaden</button>
+  </div>
+
   <div class="blad">
     <div class="hoek linksboven"></div>
     <div class="hoek rechtsboven"></div>
@@ -68,5 +94,61 @@
     <div class="hoek rechtsonder"></div>
     <div class="tekenvak">Teken binnen de vier hoekmarkeringen</div>
   </div>
+
+  <script>
+    document.getElementById("downloadKnop").addEventListener("click", () => {
+      // Teken een scherp A4-vel (1240 x 1754 pixels) met de 4 hoekmarkeringen
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d");
+      const schaal = 1240 / 210; // mm naar pixels
+      c.width = 1240;
+      c.height = 1754;
+
+      // Witte achtergrond
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Hulpfunctie om een hoekmarkering te tekenen
+      function tekenHoek(xMm, yMm) {
+        const x = xMm * schaal;
+        const y = yMm * schaal;
+        const buiten = 26 * schaal;
+        const rand = 4 * schaal;
+        const binnen = 6 * schaal;
+        const binnenOffset = 10 * schaal;
+
+        ctx.lineWidth = rand;
+        ctx.strokeStyle = "black";
+        ctx.strokeRect(x + rand / 2, y + rand / 2, buiten - rand, buiten - rand);
+
+        ctx.fillStyle = "black";
+        ctx.fillRect(x + binnenOffset, y + binnenOffset, binnen, binnen);
+      }
+
+      // De 4 hoeken (15mm vanaf de rand)
+      tekenHoek(15, 15);
+      tekenHoek(210 - 15 - 26, 15);
+      tekenHoek(15, 297 - 15 - 26);
+      tekenHoek(210 - 15 - 26, 297 - 15 - 26);
+
+      // Subtiel stippelkader in het midden
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = "#cccccc";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28 * schaal, 28 * schaal, (210 - 56) * schaal, (297 - 56) * schaal);
+
+      // Tekst onderin het tekenvak
+      ctx.fillStyle = "#999999";
+      ctx.font = "22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Teken binnen de vier hoekmarkeringen", c.width / 2, (297 - 36) * schaal);
+
+      // Download direct als PNG-bestand
+      const link = document.createElement("a");
+      link.download = "ar-kleurplaat.png";
+      link.href = c.toDataURL("image/png");
+      link.click();
+    });
+  </script>
 </body>
 </html>
