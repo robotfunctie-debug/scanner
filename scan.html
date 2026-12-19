@@ -33,6 +33,7 @@
       font-weight: bold;
       font-size: 16px;
       max-width: 340px;
+      line-height: 1.4;
       color: #333;
     }
     .fout { color: #d93025 !important; }
@@ -41,17 +42,22 @@
       display: none;
       max-width: 80%;
       margin-top: 20px;
-      border: 2px solid #ddd;
-      border-radius: 10px;
+      border: 1px dashed #bbb;
+      background-image: linear-gradient(45deg, #eee 25%, transparent 25%),
+                        linear-gradient(-45deg, #eee 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #eee 75%),
+                        linear-gradient(-45deg, transparent 75%, #eee 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
   </style>
 </head>
 <body>
 
-  <h2>Zet je foto op het bord</h2>
-  <p>Maak een foto om hem direct op het digibord te zetten.</p>
+  <h2>Zet je tekening op het bord</h2>
+  <p>Zorg dat de <strong>4 zwarte hoekvierkantjes</strong> in beeld zijn.</p>
 
-  <label class="knop">📷 Maak foto
+  <label class="knop">📷 Maak foto van kleurplaat
     <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;">
   </label>
 
@@ -70,33 +76,213 @@
       const file = e.target.files[0];
       if (!file) return;
       status.className = "";
-      status.innerText = "Bezig met verzenden naar het bord...";
+      status.innerText = "Bezig met randen wegknippen en tekening vrijmaken...";
       preview.style.display = "none";
 
       const img = new Image();
-      img.onload = () => verwerkFoto(img);
+      img.onload = () => verwerkTekening(img);
       img.src = URL.createObjectURL(file);
     });
 
-    async function verwerkFoto(img) {
-      // Verklein de volledige foto zonder iets uit te knippen
-      const maxZijde = 220;
-      let doelBreedte, doelHoogte;
+    async function verwerkTekening(img) {
+      const temp = document.createElement("canvas");
+      const tCtx = temp.getContext("2d");
+      const b = 600;
+      const h = Math.round((img.height / img.width) * b);
+      temp.width = b;
+      temp.height = h;
+      tCtx.drawImage(img, 0, 0, b, h);
 
-      if (img.width >= img.height) {
+      const imgData = tCtx.getImageData(0, 0, b, h);
+      const data = imgData.data;
+
+      function isHoekVierkantje(cx, cy) {
+        let zwart = 0;
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx < 8 || ny < 8 || nx >= b - 8 || ny >= h - 8) return false;
+            const i = (ny * b + nx) * 4;
+            const gem = (data[i] + data[i+1] + data[i+2]) / 3;
+            if (gem < 95) zwart++;
+          }
+        }
+        if (zwart < 30) return false;
+
+        let lichteRanden = 0;
+        const straal = 14;
+        const checkRichting = [[-straal, 0], [straal, 0], [0, -straal], [0, straal]];
+        for (let [ox, oy] of checkRichting) {
+          const i = ((cy + oy) * b + (cx + ox)) * 4;
+          const gem = (data[i] + data[i+1] + data[i+2]) / 3;
+          if (gem > 135) lichteRanden++;
+        }
+        return lichteRanden >= 3;
+      }
+
+      const midX = Math.floor(b / 2);
+      const midY = Math.floor(h / 2);
+      const kwadranten = [
+        { naam: "linksboven", x1: 10, x2: midX - 20, y1: 10, y2: midY - 20, punten: [] },
+        { naam: "rechtsboven", x1: midX + 20, x2: b - 10, y1: 10, y2: midY - 20, punten: [] },
+        { naam: "linksonder", x1: 10, x2: midX - 20, y1: midY + 20, y2: h - 10, punten: [] },
+        { naam: "rechtsonder", x1: midX + 20, x2: b - 10, y1: midY + 20, y2: h - 10, punten: [] }
+      ];
+
+      for (let q of kwadranten) {
+        for (let y = q.y1; y < q.y2; y += 2) {
+          for (let x = q.x1; x < q.x2; x += 2) {
+            if (isHoekVierkantje(x, y)) {
+              q.punten.push({ x, y });
+            }
+          }
+        }
+      }
+
+      const ontbrekend = kwadranten.filter(q => q.punten.length < 2).map(q => q.naam);
+      if (ontbrekend.length > 0) {
+        status.className = "fout";
+        status.innerText =
+          "❌ Foto geweigerd: ik zie niet alle 4 de zwarte hoekvierkantjes (mist: " +
+          ontbrekend.join(", ") +
+          "). Maak een nieuwe foto van de kleurplaat.";
+        return;
+      }
+
+      function gemiddeldPunt(punten) {
+        let sx = 0, sy = 0;
+        for (let p of punten) { sx += p.x; sy += p.y; }
+        return { x: sx / punten.length, y: sy / punten.length };
+      }
+
+      const lb = gemiddeldPunt(kwadranten[0].punten);
+      const rb = gemiddeldPunt(kwadranten[1].punten);
+      const lo = gemiddeldPunt(kwadranten[2].punten);
+      const ro = gemiddeldPunt(kwadranten[3].punten);
+
+      const buitenMinX = Math.min(lb.x, lo.x);
+      const buitenMaxX = Math.max(rb.x, ro.x);
+      const buitenMinY = Math.min(lb.y, rb.y);
+      const buitenMaxY = Math.max(lo.y, ro.y);
+
+      const breedteHoeken = buitenMaxX - buitenMinX;
+      const hoogteHoeken = buitenMaxY - buitenMinY;
+
+      if (breedteHoeken < 120 || hoogteHoeken < 120) {
+        status.className = "fout";
+        status.innerText = "❌ Foto geweigerd: houd de camera dichter bij het papier.";
+        return;
+      }
+
+      const margeX = Math.round(breedteHoeken * 0.14);
+      const margeY = Math.round(hoogteHoeken * 0.10);
+      const snijX = Math.round(buitenMinX + margeX);
+      const snijY = Math.round(buitenMinY + margeY);
+      const snijB = Math.round(breedteHoeken - margeX * 2);
+      const snijH = Math.round(hoogteHoeken - margeY * 2);
+
+      const binnenCanvas = document.createElement("canvas");
+      const bCtx = binnenCanvas.getContext("2d");
+      binnenCanvas.width = snijB;
+      binnenCanvas.height = snijH;
+      bCtx.drawImage(temp, snijX, snijY, snijB, snijH, 0, 0, snijB, snijH);
+
+      const binnenData = bCtx.getImageData(0, 0, snijB, snijH);
+      const p = binnenData.data;
+
+      let papierSom = 0, teller = 0;
+      for (let cy of [2, snijH - 3]) {
+        for (let cx of [2, snijB - 3]) {
+          const idx = (cy * snijB + cx) * 4;
+          papierSom += (p[idx] + p[idx+1] + p[idx+2]) / 3;
+          teller++;
+        }
+      }
+      const papierHelderheid = papierSom / teller;
+      const papierDrempel = Math.max(125, papierHelderheid - 30);
+
+      function isPapierPixel(idx) {
+        const r = p[idx], g = p[idx+1], bl = p[idx+2];
+        const gem = (r + g + bl) / 3;
+        const kleurverschil = Math.max(r, g, bl) - Math.min(r, g, bl);
+        return gem > papierDrempel && kleurverschil < 28;
+      }
+
+      const bezocht = new Uint8Array(snijB * snijH);
+      const wachtrij = [];
+
+      for (let x = 0; x < snijB; x++) {
+        wachtrij.push(x, (snijH - 1) * snijB + x);
+      }
+      for (let y = 0; y < snijH; y++) {
+        wachtrij.push(y * snijB, y * snijB + (snijB - 1));
+      }
+
+      let kop = 0;
+      while (kop < wachtrij.length) {
+        const pos = wachtrij[kop++];
+        if (bezocht[pos]) continue;
+        bezocht[pos] = 1;
+
+        const idx = pos * 4;
+        if (isPapierPixel(idx)) {
+          p[idx + 3] = 0;
+          const x = pos % snijB;
+          const y = (pos - x) / snijB;
+
+          if (x > 0 && !bezocht[pos - 1]) wachtrij.push(pos - 1);
+          if (x < snijB - 1 && !bezocht[pos + 1]) wachtrij.push(pos + 1);
+          if (y > 0 && !bezocht[pos - snijB]) wachtrij.push(pos - snijB);
+          if (y < snijH - 1 && !bezocht[pos + snijB]) wachtrij.push(pos + snijB);
+        }
+      }
+
+      bCtx.putImageData(binnenData, 0, 0);
+
+      let figMinX = snijB, figMaxX = 0, figMinY = snijH, figMaxY = 0;
+      let zichtbarePixels = 0;
+
+      for (let y = 0; y < snijH; y++) {
+        for (let x = 0; x < snijB; x++) {
+          const i = (y * snijB + x) * 4;
+          if (p[i + 3] > 0) {
+            zichtbarePixels++;
+            if (x < figMinX) figMinX = x;
+            if (x > figMaxX) figMaxX = x;
+            if (y < figMinY) figMinY = y;
+            if (y > figMaxY) figMaxY = y;
+          }
+        }
+      }
+
+      if (zichtbarePixels < 50 || figMaxX <= figMinX || figMaxY <= figMinY) {
+        status.className = "fout";
+        status.innerText = "❌ Ik zie nog geen tekening in het midden van het blad.";
+        return;
+      }
+
+      const pad = 4;
+      const cropX = Math.max(0, figMinX - pad);
+      const cropY = Math.max(0, figMinY - pad);
+      const cropB = Math.min(snijB - cropX, (figMaxX - figMinX) + pad * 2);
+      const cropH = Math.min(snijH - cropY, (figMaxY - figMinY) + pad * 2);
+
+      const maxZijde = 210;
+      let doelBreedte, doelHoogte;
+      if (cropB >= cropH) {
         doelBreedte = maxZijde;
-        doelHoogte = Math.round((img.height / img.width) * maxZijde);
+        doelHoogte = Math.max(20, Math.round((cropH / cropB) * maxZijde));
       } else {
         doelHoogte = maxZijde;
-        doelBreedte = Math.round((img.width / img.height) * maxZijde);
+        doelBreedte = Math.max(20, Math.round((cropB / cropH) * maxZijde));
       }
 
       preview.width = doelBreedte;
       preview.height = doelHoogte;
-      ctx.drawImage(img, 0, 0, doelBreedte, doelHoogte);
+      ctx.drawImage(binnenCanvas, cropX, cropY, cropB, cropH, 0, 0, doelBreedte, doelHoogte);
       preview.style.display = "block";
 
-      const plaatjeBase64 = preview.toDataURL("image/jpeg", 0.85);
+      const plaatjeBase64 = preview.toDataURL("image/png");
 
       try {
         const res = await fetch(DATABASE_URL + "/tekeningen.json", {
@@ -104,17 +290,26 @@
           body: JSON.stringify({ afbeelding: plaatjeBase64, tijd: Date.now() })
         });
         if (res.ok) {
-          status.className = "succes";
-          status.innerText = "✅ Gelukt! Je foto staat nu direct op het bord!";
-        } else {
-          status.className = "fout";
-          status.innerText = "❌ Fout bij verzenden naar database.";
-        }
-      } catch (err) {
-        status.className = "fout";
-        status.innerText = "❌ Geen verbinding met database.";
-      }
-    }
-  </script>
-</body>
-</html>
+//Wees voorzichtig met code.
+status.className = "succes";
+status.innerText = "✅ Gelukt! De randen zijn weggeknipt en je tekening staat op het bord!";
+} else {
+status.className = "fout";
+status.innerText = "❌ Fout bij verzenden naar database.";
+}
+} catch (err) {
+status.className = "fout";
+status.innerText = "❌ Geen verbinding met database.";
+}
+}
+
+
+
+### Zo zet je hem erop:
+1. Open **`scan.html`** op GitHub (`https://github.com`) en klik op het **potloodje (✏️)**.
+2. Wis alle oude tekst, plak deze volledige code erin en klik op **`Commit changes`**.
+3. Ververs na 30 seconden de pagina op je telefoon (of scan opnieuw de QR-code) en maak een foto van een ingekleurde kleurplaat.
+
+<FollowUp>
+Laat maar weten of de **dikke zwarte lijnen met de kleur erin** nu precies zo op het bord verschijnen als je wilt!
+</FollowUp>
