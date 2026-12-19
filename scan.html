@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tekening Scannen</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #f4f6f9;
+      text-align: center;
+      padding: 20px;
+    }
+    .knop {
+      background: #0066ff;
+      color: white;
+      padding: 18px 28px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-block;
+    }
+    #status { margin-top: 20px; font-weight: bold; color: #333; }
+    canvas { max-width: 80%; margin-top: 20px; border: 1px solid #ccc; background: white; }
+  </style>
+</head>
+<body>
+
+  <h2>Zet je tekening op het bord</h2>
+  <p>Zorg dat de 4 zwarte hoekblokjes goed in beeld zijn.</p>
+
+  <label class="knop">📷 Maak foto van tekening
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;">
+  </label>
+
+  <div id="status"></div>
+  <canvas id="preview"></canvas>
+
+  <script>
+    // PLAK HIER DEZELFDE FIREBASE DATABASE URL ALS IN INDEX.HTML
+    const DATABASE_URL = "https://klas-ar-default-rtdb.europe-west1.firebasedatabase.app";
+
+    const cameraInput = document.getElementById("cameraInput");
+    const status = document.getElementById("status");
+    const preview = document.getElementById("preview");
+    const ctx = preview.getContext("2d");
+
+    cameraInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      status.innerText = "Bezig met hoeken herkennen en uitsnijden...";
+
+      const img = new Image();
+      img.onload = () => verwerkTekening(img);
+      img.src = URL.createObjectURL(file);
+    });
+
+    async function verwerkTekening(img) {
+      const temp = document.createElement("canvas");
+      const tCtx = temp.getContext("2d");
+      const schaalBreedte = 600;
+      const schaalHoogte = (img.height / img.width) * schaalBreedte;
+      temp.width = schaalBreedte;
+      temp.height = schaalHoogte;
+      tCtx.drawImage(img, 0, 0, schaalBreedte, schaalHoogte);
+
+      const imgData = tCtx.getImageData(0, 0, schaalBreedte, schaalHoogte);
+      const data = imgData.data;
+
+      let minX = schaalBreedte, maxX = 0, minY = schaalHoogte, maxY = 0;
+      for (let y = 0; y < schaalHoogte; y++) {
+        for (let x = 0; x < schaalBreedte; x++) {
+          const i = (y * schaalBreedte + x) * 4;
+          if (data[i] < 60 && data[i+1] < 60 && data[i+2] < 60) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      const marge = 28;
+      const snijX = Math.max(0, minX + marge);
+      const snijY = Math.max(0, minY + marge);
+      const snijB = Math.max(50, (maxX - minX) - marge * 2);
+      const snijH = Math.max(50, (maxY - minY) - marge * 2);
+
+      const doelBreedte = 180;
+      const doelHoogte = (snijH / snijB) * doelBreedte;
+      preview.width = doelBreedte;
+      preview.height = doelHoogte;
+
+      ctx.drawImage(temp, snijX, snijY, snijB, snijH, 0, 0, doelBreedte, doelHoogte);
+      const eindData = ctx.getImageData(0, 0, doelBreedte, doelHoogte);
+      const p = eindData.data;
+
+      for (let i = 0; i < p.length; i += 4) {
+        if (p[i] > 195 && p[i+1] > 195 && p[i+2] > 195) {
+          p[i+3] = 0;
+        }
+      }
+      ctx.putImageData(eindData, 0, 0);
+
+      const plaatjeBase64 = preview.toDataURL("image/png");
+
+      try {
+        const res = await fetch(DATABASE_URL + "/tekeningen.json", {
+          method: "POST",
+          body: JSON.stringify({ afbeelding: plaatjeBase64, tijd: Date.now() })
+        });
+        if (res.ok) {
+          status.innerText = "✅ Gelukt! Kijk op het digibord!";
+        } else {
+          status.innerText = "❌ Fout bij verzenden: controleer je Firebase URL.";
+        }
+      } catch (err) {
+        status.innerText = "❌ Geen verbinding met database.";
+      }
+    }
+  </script>
+</body>
+</html>

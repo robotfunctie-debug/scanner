@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Klas AR Bord</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #f4f6f9;
+      background-size: cover;
+      background-position: center;
+      font-family: sans-serif;
+    }
+    #qr-box {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 15px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      text-align: center;
+      z-index: 10;
+    }
+    #qr-img {
+      width: 150px;
+      height: 150px;
+      display: block;
+      margin: 0 auto;
+    }
+    #qr-box p {
+      margin: 10px 0 0 0;
+      font-weight: bold;
+      font-size: 14px;
+      color: #333;
+    }
+    #menu {
+      position: fixed;
+      bottom: 15px;
+      left: 15px;
+      background: rgba(255,255,255,0.9);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 10;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    button {
+      border: none;
+      background: #e0e4eb;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+
+  <div id="qr-box">
+    <img id="qr-img" alt="QR Code">
+    <p>Scan om je tekening<br>op het bord te zetten</p>
+  </div>
+
+  <div id="menu">
+    <label style="cursor:pointer;">🖼️ Eigen achtergrond
+      <input type="file" id="bgUpload" accept="image/*" style="display:none;">
+    </label>
+    <button id="wisKnop">🗑️ Bord leegmaken</button>
+  </div>
+
+  <canvas id="wereld"></canvas>
+
+  <script>
+    // PLAK HIER JOUW FIREBASE DATABASE URL (bijv. https://firebasedatabase.app)
+    const DATABASE_URL = "https://klas-ar-default-rtdb.europe-west1.firebasedatabase.app";
+
+    // 1. Genereer de QR-code als afbeelding
+    const huidigeUrl = window.location.href.split('?')[0];
+    const basisUrl = huidigeUrl.substring(0, huidigeUrl.lastIndexOf('/') + 1);
+    const scanUrl = basisUrl + "scan.html";
+    document.getElementById("qr-img").src =
+      "https://qrserver.com" + encodeURIComponent(scanUrl);
+
+    // 2. Eigen achtergrond instellen
+    document.getElementById("bgUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) document.body.style.backgroundImage = `url(${URL.createObjectURL(file)})`;
+    });
+
+    // 3. Canvas animatie opzetten
+    const canvas = document.getElementById("wereld");
+    const ctx = canvas.getContext("2d");
+    const figuren = [];
+    const bekendeIds = new Set();
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function animeer() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let f of figuren) {
+        f.x += f.vx;
+        f.y += f.vy;
+        if (f.x <= 0 || f.x + f.img.width >= canvas.width) f.vx *= -1;
+        if (f.y <= 0 || f.y + f.img.height >= canvas.height) f.vy *= -1;
+        ctx.drawImage(f.img, f.x, f.y);
+      }
+      requestAnimationFrame(animeer);
+    }
+    animeer();
+
+    // 4. Haal elke 2 seconden nieuwe tekeningen op uit Firebase
+    async function haalTekeningenOp() {
+      if (!DATABASE_URL.startsWith("https://")) return;
+      try {
+        const res = await fetch(DATABASE_URL + "/tekeningen.json");
+        const data = await res.json();
+        if (!data) return;
+
+        for (const [id, item] of Object.entries(data)) {
+          if (!bekendeIds.has(id) && item.afbeelding) {
+            bekendeIds.add(id);
+            const img = new Image();
+            img.onload = () => {
+              figuren.push({
+                img: img,
+                x: Math.random() * Math.max(50, canvas.width - 200),
+                y: Math.random() * Math.max(50, canvas.height - 200),
+                vx: (Math.random() * 1.5 + 0.5) * (Math.random() < 0.5 ? -1 : 1),
+                vy: (Math.random() * 1 - 0.5)
+              });
+            };
+            img.src = item.afbeelding;
+          }
+        }
+      } catch (err) {}
+    }
+
+    setInterval(haalTekeningenOp, 2000);
+    haalTekeningenOp();
+
+    // 5. Bord leegmaken voor een nieuwe les
+    document.getElementById("wisKnop").addEventListener("click", async () => {
+      figuren.length = 0;
+      bekendeIds.clear();
+      if (DATABASE_URL.startsWith("https://")) {
+        await fetch(DATABASE_URL + "/tekeningen.json", { method: "DELETE" });
+      }
+    });
+  </script>
+</body>
+</html>
