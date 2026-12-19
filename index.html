@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
@@ -35,6 +35,17 @@
       font-size: 13px;
       color: #333;
     }
+    .klas-badge {
+      display: inline-block;
+      margin-top: 6px;
+      background: #eef4ff;
+      color: #0066ff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
     #menu {
       position: fixed;
       bottom: 15px;
@@ -60,16 +71,9 @@
       font-weight: bold;
       color: #222;
     }
-    button:hover {
-      background: #d0d6e0;
-    }
-    #volledigKnop {
-      background: #0066ff;
-      color: white;
-    }
-    #volledigKnop:hover {
-      background: #0052cc;
-    }
+    button:hover { background: #d0d6e0; }
+    #volledigKnop { background: #0066ff; color: white; }
+    #volledigKnop:hover { background: #0052cc; }
     #terugKnop {
       display: none;
       position: fixed;
@@ -82,16 +86,10 @@
       border-radius: 8px;
       z-index: 20;
     }
-    #terugKnop:hover {
-      background: rgba(255, 255, 255, 0.95);
-    }
+    #terugKnop:hover { background: rgba(255, 255, 255, 0.95); }
     body.presentatie #qr-box,
-    body.presentatie #menu {
-      display: none;
-    }
-    body.presentatie #terugKnop {
-      display: block;
-    }
+    body.presentatie #menu { display: none; }
+    body.presentatie #terugKnop { display: block; }
     canvas { display: block; }
   </style>
 </head>
@@ -99,7 +97,8 @@
 
   <div id="qr-box">
     <img id="qr-img" alt="QR Code">
-    <p>Scan om je tekening<br>op het bord te zetten</p>
+    <p>Scan om je tekening<br>op dit bord te zetten</p>
+    <div class="klas-badge">Code: <span id="klasCodeTekst">----</span></div>
   </div>
 
   <div id="menu">
@@ -108,6 +107,7 @@
     </label>
     <button onclick="window.open('kleurplaat.html', '_blank')">🖨️ Leeg blad</button>
     <button onclick="window.open('kleurplaat_keuze.html', '_blank')">🎨 Kleurplaten</button>
+    <button id="nieuweCodeKnop">🔄 Nieuwe code</button>
     <button id="wisKnop">🗑️ Leegmaken</button>
     <button id="volledigKnop">⛶ Volledig scherm</button>
   </div>
@@ -119,9 +119,18 @@
   <script>
     const DATABASE_URL = "https://klas-ar-default-rtdb." + "europe-west1.firebasedatabase.app";
 
+    // Maak of onthoud een unieke 4-cijferige klascode voor dit digibord
+    let klasCode = sessionStorage.getItem("klasCode");
+    if (!klasCode) {
+      klasCode = Math.floor(1000 + Math.random() * 9000).toString();
+      sessionStorage.setItem("klasCode", klasCode);
+    }
+    document.getElementById("klasCodeTekst").innerText = klasCode;
+
+    // Stop de klascode automatisch in de QR-code
     const huidigeUrl = window.location.href.split('?')[0];
     const basisUrl = huidigeUrl.substring(0, huidigeUrl.lastIndexOf('/') + 1);
-    const scanUrl = basisUrl + "scan.html";
+    const scanUrl = basisUrl + "scan.html?klas=" + klasCode;
     document.getElementById("qr-img").src =
       "https://api." + "qrserver." + "com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(scanUrl);
 
@@ -178,9 +187,10 @@
     }
     animeer();
 
+    // Haal ALLEEN de tekeningen van DEZE klascode op
     async function haalTekeningenOp() {
       try {
-        const res = await fetch(DATABASE_URL + "/tekeningen.json");
+        const res = await fetch(DATABASE_URL + "/klassen/" + klasCode + ".json");
         const data = await res.json();
         if (!data) return;
 
@@ -206,10 +216,18 @@
     setInterval(haalTekeningenOp, 2000);
     haalTekeningenOp();
 
+    // Knop om alleen dit bord leeg te maken
     document.getElementById("wisKnop").addEventListener("click", async () => {
       figuren.length = 0;
       bekendeIds.clear();
-      await fetch(DATABASE_URL + "/tekeningen.json", { method: "DELETE" });
+      await fetch(DATABASE_URL + "/klassen/" + klasCode + ".json", { method: "DELETE" });
+    });
+
+    // Knop voor een nieuwe klascode
+    document.getElementById("nieuweCodeKnop").addEventListener("click", () => {
+      sessionStorage.removeItem("klasCode");
+      location.reload();
     });
   </script>
 </body>
+</html>
