@@ -2,224 +2,338 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <title>Klas AR Bord</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tekening Scannen</title>
   <style>
     body {
       margin: 0;
-      overflow: hidden;
-      background: #f4f6f9;
-      background-size: cover;
-      background-position: center;
       font-family: sans-serif;
-    }
-    #qr-box {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: white;
-      padding: 12px;
-      border-radius: 14px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-      text-align: center;
-      z-index: 10;
-    }
-    #qr-img {
-      width: 120px;
-      height: 120px;
-      display: block;
-      margin: 0 auto;
-    }
-    #qr-box p {
-      margin: 8px 0 0 0;
-      font-weight: bold;
-      font-size: 13px;
-      color: #333;
-    }
-    .klas-badge {
-      display: inline-block;
-      margin-top: 6px;
-      background: #eef4ff;
-      color: #0066ff;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: bold;
-      letter-spacing: 1px;
-    }
-    #menu {
-      position: fixed;
-      bottom: 15px;
-      left: 15px;
-      background: rgba(255,255,255,0.9);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      z-index: 10;
       display: flex;
-      gap: 10px;
+      flex-direction: column;
       align-items: center;
-      flex-wrap: wrap;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      justify-content: center;
+      min-height: 100vh;
+      background: #f4f6f9;
+      text-align: center;
+      padding: 20px;
     }
-    button {
-      border: none;
-      background: #e0e4eb;
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
+    .klas-balk {
+      background: white;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      font-size: 15px;
       font-weight: bold;
-      color: #222;
-    }
-    button:hover { background: #d0d6e0; }
-    #volledigKnop { background: #0066ff; color: white; }
-    #volledigKnop:hover { background: #0052cc; }
-    #terugKnop {
-      display: none;
-      position: fixed;
-      bottom: 12px;
-      right: 12px;
-      background: rgba(255, 255, 255, 0.5);
       color: #333;
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-      z-index: 20;
     }
-    #terugKnop:hover { background: rgba(255, 255, 255, 0.95); }
-    body.presentatie #qr-box,
-    body.presentatie #menu { display: none; }
-    body.presentatie #terugKnop { display: block; }
-    canvas { display: block; }
+    .klas-balk input {
+      width: 75px;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px 8px;
+      border: 2px solid #0066ff;
+      border-radius: 8px;
+      color: #0066ff;
+      margin-left: 6px;
+    }
+    .knop {
+      background: #0066ff;
+      color: white;
+      padding: 18px 28px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-block;
+      box-shadow: 0 4px 12px rgba(0,102,255,0.25);
+    }
+    #status {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 16px;
+      max-width: 340px;
+      line-height: 1.4;
+      color: #333;
+    }
+    .fout { color: #d93025 !important; }
+    .succes { color: #188038 !important; }
+    canvas {
+      display: none;
+      max-width: 80%;
+      margin-top: 20px;
+      border: 1px dashed #bbb;
+      background-image: linear-gradient(45deg, #eee 25%, transparent 25%),
+                        linear-gradient(-45deg, #eee 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #eee 75%),
+                        linear-gradient(-45deg, transparent 75%, #eee 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
   </style>
 </head>
 <body>
 
-  <div id="qr-box">
-    <img id="qr-img" alt="QR Code">
-    <p>Scan om je tekening<br>op dit bord te zetten</p>
-    <div class="klas-badge">Code: <span id="klasCodeTekst">----</span></div>
+  <div class="klas-balk">
+    Klascode: <input type="text" id="klasInput" maxlength="4" placeholder="1234">
   </div>
 
-  <div id="menu">
-    <label style="cursor:pointer;">🖼️ Achtergrond
-      <input type="file" id="bgUpload" accept="image/*" style="display:none;">
-    </label>
-    <button onclick="window.open('kleurplaat.html', '_blank')">🖨️ Leeg blad</button>
-    <button onclick="window.open('kleurplaat_keuze.html', '_blank')">🎨 Kleurplaten</button>
-    <button id="nieuweCodeKnop">🔄 Nieuwe code</button>
-    <button id="wisKnop">🗑️ Leegmaken</button>
-    <button id="volledigKnop">⛶ Volledig scherm</button>
-  </div>
+  <h2>Zet je tekening op het bord</h2>
+  <p>Zorg dat de <strong>4 zwarte hoekvierkantjes</strong> in beeld zijn.</p>
 
-  <button id="terugKnop">✕ Menu tonen</button>
+  <label class="knop">📷 Maak foto van kleurplaat
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;">
+  </label>
 
-  <canvas id="wereld"></canvas>
+  <div id="status"></div>
+  <canvas id="preview"></canvas>
 
   <script>
     const DATABASE_URL = "https://klas-ar-default-rtdb." + "europe-west1.firebasedatabase.app";
 
-    // Nieuwe 4-cijferige klascode bij elke refresh
-    const klasCode = Math.floor(1000 + Math.random() * 9000).toString();
-    document.getElementById("klasCodeTekst").innerText = klasCode;
+    const params = new URLSearchParams(window.location.search);
+    const klasInput = document.getElementById("klasInput");
+    if (params.get("klas")) {
+      klasInput.value = params.get("klas");
+    }
 
-    // Stop de klascode automatisch in de QR-code
-    const huidigeUrl = window.location.href.split('?')[0];
-    const basisUrl = huidigeUrl.substring(0, huidigeUrl.lastIndexOf('/') + 1);
-    const scanUrl = basisUrl + "scan.html?klas=" + klasCode;
-    document.getElementById("qr-img").src =
-      "https://api." + "qrserver." + "com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(scanUrl);
+    const cameraInput = document.getElementById("cameraInput");
+    const status = document.getElementById("status");
+    const preview = document.getElementById("preview");
+    const ctx = preview.getContext("2d");
 
-    const volledigKnop = document.getElementById("volledigKnop");
-    const terugKnop = document.getElementById("terugKnop");
-
-    volledigKnop.addEventListener("click", () => {
-      document.body.classList.add("presentatie");
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-    });
-
-    terugKnop.addEventListener("click", () => {
-      document.body.classList.remove("presentatie");
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
-    });
-
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement) {
-        document.body.classList.remove("presentatie");
-      }
-    });
-
-    document.getElementById("bgUpload").addEventListener("change", (e) => {
+    cameraInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
-      if (file) document.body.style.backgroundImage = `url(${URL.createObjectURL(file)})`;
+      if (!file) return;
+
+      const klasCode = klasInput.value.trim();
+      if (klasCode.length !== 4) {
+        status.className = "fout";
+        status.innerText = "❌ Vul eerst de 4-cijferige klascode van het digibord in.";
+        return;
+      }
+
+      status.className = "";
+      status.innerText = "Bezig met randen wegknippen en tekening vrijmaken...";
+      preview.style.display = "none";
+
+      const img = new Image();
+      img.onload = () => verwerkTekening(img, klasCode);
+      img.src = URL.createObjectURL(file);
     });
 
-    const canvas = document.getElementById("wereld");
-    const ctx = canvas.getContext("2d");
-    const figuren = [];
-    const bekendeIds = new Set();
+    async function verwerkTekening(img, klasCode) {
+      const temp = document.createElement("canvas");
+      const tCtx = temp.getContext("2d");
+      const b = 600;
+      const h = Math.round((img.height / img.width) * b);
+      temp.width = b;
+      temp.height = h;
+      tCtx.drawImage(img, 0, 0, b, h);
 
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener("resize", resize);
-    resize();
+      const imgData = tCtx.getImageData(0, 0, b, h);
+      const data = imgData.data;
 
-    function animeer() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let f of figuren) {
-        f.x += f.vx;
-        f.y += f.vy;
-        if (f.x <= 0 || f.x + f.img.width >= canvas.width) f.vx *= -1;
-        if (f.y <= 0 || f.y + f.img.height >= canvas.height) f.vy *= -1;
-        ctx.drawImage(f.img, f.x, f.y);
-      }
-      requestAnimationFrame(animeer);
-    }
-    animeer();
-
-    async function haalTekeningenOp() {
-      try {
-        const res = await fetch(DATABASE_URL + "/klassen/" + klasCode + ".json");
-        const data = await res.json();
-        if (!data) return;
-
-        for (const [id, item] of Object.entries(data)) {
-          if (!bekendeIds.has(id) && item.afbeelding) {
-            bekendeIds.add(id);
-            const img = new Image();
-            img.onload = () => {
-              figuren.push({
-                img: img,
-                x: Math.random() * Math.max(50, canvas.width - 200),
-                y: Math.random() * Math.max(50, canvas.height - 200),
-                vx: (Math.random() * 1.5 + 0.5) * (Math.random() < 0.5 ? -1 : 1),
-                vy: (Math.random() * 1 - 0.5)
-              });
-            };
-            img.src = item.afbeelding;
+      function isHoekVierkantje(cx, cy) {
+        let zwart = 0;
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx < 8 || ny < 8 || nx >= b - 8 || ny >= h - 8) return false;
+            const i = (ny * b + nx) * 4;
+            const gem = (data[i] + data[i+1] + data[i+2]) / 3;
+            if (gem < 95) zwart++;
           }
         }
-      } catch (err) {}
-    }
+        if (zwart < 30) return false;
 
-    setInterval(haalTekeningenOp, 2000);
-    haalTekeningenOp();
+        let lichteRanden = 0;
+        const straal = 14;
+        const checkRichting = [[-straal, 0], [straal, 0], [0, -straal], [0, straal]];
+        for (let [ox, oy] of checkRichting) {
+          const i = ((cy + oy) * b + (cx + ox)) * 4;
+          const gem = (data[i] + data[i+1] + data[i+2]) / 3;
+          if (gem > 135) lichteRanden++;
+        }
+        return lichteRanden >= 3;
+      }
 
-    document.getElementById("wisKnop").addEventListener("click", async () => {
-      figuren.length = 0;
-      bekendeIds.clear();
-      await fetch(DATABASE_URL + "/klassen/" + klasCode + ".json", { method: "DELETE" });
-    });
+      const midX = Math.floor(b / 2);
+      const midY = Math.floor(h / 2);
+      const kwadranten = [
+        { naam: "linksboven", x1: 10, x2: midX - 20, y1: 10, y2: midY - 20, punten: [] },
+        { naam: "rechtsboven", x1: midX + 20, x2: b - 10, y1: 10, y2: midY - 20, punten: [] },
+        { naam: "linksonder", x1: 10, x2: midX - 20, y1: midY + 20, y2: h - 10, punten: [] },
+        { naam: "rechtsonder", x1: midX + 20, x2: b - 10, y1: midY + 20, y2: h - 10, punten: [] }
+      ];
 
-    document.getElementById("nieuweCodeKnop").addEventListener("click", () => {
-      location.reload();
-    });
-  </script>
-</body>
-</html>
+      for (let q of kwadranten) {
+        for (let y = q.y1; y < q.y2; y += 2) {
+          for (let x = q.x1; x < q.x2; x += 2) {
+            if (isHoekVierkantje(x, y)) {
+              q.punten.push({ x, y });
+            }
+          }
+        }
+      }
+
+      const ontbrekend = kwadranten.filter(q => q.punten.length < 2).map(q => q.naam);
+      if (ontbrekend.length > 0) {
+        status.className = "fout";
+        status.innerText =
+          "❌ Foto geweigerd: ik zie niet alle 4 de zwarte hoekvierkantjes (mist: " +
+          ontbrekend.join(", ") +
+          "). Maak een nieuwe foto van de kleurplaat.";
+        return;
+      }
+
+      function gemiddeldPunt(punten) {
+        let sx = 0, sy = 0;
+        for (let p of punten) { sx += p.x; sy += p.y; }
+        return { x: sx / punten.length, y: sy / punten.length };
+      }
+
+      const lb = gemiddeldPunt(kwadranten[0].punten);
+      const rb = gemiddeldPunt(kwadranten[1].punten);
+      const lo = gemiddeldPunt(kwadranten[2].punten);
+      const ro = gemiddeldPunt(kwadranten[3].punten);
+
+      const buitenMinX = Math.min(lb.x, lo.x);
+      const buitenMaxX = Math.max(rb.x, ro.x);
+      const buitenMinY = Math.min(lb.y, rb.y);
+      const buitenMaxY = Math.max(lo.y, ro.y);
+
+      const breedteHoeken = buitenMaxX - buitenMinX;
+      const hoogteHoeken = buitenMaxY - buitenMinY;
+
+      if (breedteHoeken < 120 || hoogteHoeken < 120) {
+        status.className = "fout";
+        status.innerText = "❌ Foto geweigerd: houd de camera dichter bij het papier.";
+        return;
+      }
+
+      const margeX = Math.round(breedteHoeken * 0.14);
+      const margeY = Math.round(hoogteHoeken * 0.10);
+      const snijX = Math.round(buitenMinX + margeX);
+      const snijY = Math.round(buitenMinY + margeY);
+      const snijB = Math.round(breedteHoeken - margeX * 2);
+      const snijH = Math.round(hoogteHoeken - margeY * 2);
+
+      const binnenCanvas = document.createElement("canvas");
+      const bCtx = binnenCanvas.getContext("2d");
+      binnenCanvas.width = snijB;
+      binnenCanvas.height = snijH;
+      bCtx.drawImage(temp, snijX, snijY, snijB, snijH, 0, 0, snijB, snijH);
+
+      const binnenData = bCtx.getImageData(0, 0, snijB, snijH);
+      const p = binnenData.data;
+
+      let papierSom = 0, teller = 0;
+      for (let cy of [2, snijH - 3]) {
+        for (let cx of [2, snijB - 3]) {
+          const idx = (cy * snijB + cx) * 4;
+          papierSom += (p[idx] + p[idx+1] + p[idx+2]) / 3;
+          teller++;
+        }
+      }
+      const papierHelderheid = papierSom / teller;
+      const papierDrempel = Math.max(125, papierHelderheid - 30);
+
+      function isPapierPixel(idx) {
+        const r = p[idx], g = p[idx+1], bl = p[idx+2];
+        const gem = (r + g + bl) / 3;
+        const kleurverschil = Math.max(r, g, bl) - Math.min(r, g, bl);
+        return gem > papierDrempel && kleurverschil < 28;
+      }
+
+      const bezocht = new Uint8Array(snijB * snijH);
+      const wachtrij = [];
+
+      for (let x = 0; x < snijB; x++) {
+        wachtrij.push(x, (snijH - 1) * snijB + x);
+      }
+      for (let y = 0; y < snijH; y++) {
+        wachtrij.push(y * snijB, y * snijB + (snijB - 1));
+      }
+
+      let kop = 0;
+      while (kop < wachtrij.length) {
+        const pos = wachtrij[kop++];
+        if (bezocht[pos]) continue;
+        bezocht[pos] = 1;
+
+        const idx = pos * 4;
+        if (isPapierPixel(idx)) {
+          p[idx + 3] = 0;
+          const x = pos % snijB;
+          const y = (pos - x) / snijB;
+
+          if (x > 0 && !bezocht[pos - 1]) wachtrij.push(pos - 1);
+          if (x < snijB - 1 && !bezocht[pos + 1]) wachtrij.push(pos + 1);
+          if (y > 0 && !bezocht[pos - snijB]) wachtrij.push(pos - snijB);
+          if (y < snijH - 1 && !bezocht[pos + snijB]) wachtrij.push(pos + snijB);
+        }
+      }
+
+      bCtx.putImageData(binnenData, 0, 0);
+
+      let figMinX = snijB, figMaxX = 0, figMinY = snijH, figMaxY = 0;
+      let zichtbarePixels = 0;
+
+      for (let y = 0; y < snijH; y++) {
+        for (let x = 0; x < snijB; x++) {
+          const i = (y * snijB + x) * 4;
+          if (p[i + 3] > 0) {
+            zichtbarePixels++;
+            if (x < figMinX) figMinX = x;
+            if (x > figMaxX) figMaxX = x;
+            if (y < figMinY) figMinY = y;
+            if (y > figMaxY) figMaxY = y;
+          }
+        }
+      }
+
+      if (zichtbarePixels < 50 || figMaxX <= figMinX || figMaxY <= figMinY) {
+        status.className = "fout";
+        status.innerText = "❌ Ik zie nog geen tekening in het midden van het blad.";
+        return;
+      }
+
+      const pad = 4;
+//Wees voorzichtig met code.
+const cropX = Math.max(0, figMinX - pad);
+const cropY = Math.max(0, figMinY - pad);
+const cropB = Math.min(snijB - cropX, (figMaxX - figMinX) + pad * 2);
+const cropH = Math.min(snijH - cropY, (figMaxY - figMinY) + pad * 2);
+const maxZijde = 210;
+let doelBreedte, doelHoogte;
+if (cropB >= cropH) {
+doelBreedte = maxZijde;
+doelHoogte = Math.max(20, Math.round((cropH / cropB) * maxZijde));
+} else {
+doelHoogte = maxZijde;
+doelBreedte = Math.max(20, Math.round((cropB / cropH) * maxZijde));
+}
+preview.width = doelBreedte;
+preview.height = doelHoogte;
+ctx.drawImage(binnenCanvas, cropX, cropY, cropB, cropH, 0, 0, doelBreedte, doelHoogte);
+preview.style.display = "block";
+const plaatjeBase64 = preview.toDataURL("image/png");
+try {
+const res = await fetch(DATABASE_URL + "/klassen/" + klasCode + ".json", {
+method: "POST",
+body: JSON.stringify({ afbeelding: plaatjeBase64, tijd: Date.now() })
+});
+if (res.ok) {
+status.className = "succes";
+status.innerText = "✅ Gelukt! Je tekening staat nu op bord " + klasCode + "!";
+} else {
+status.className = "fout";
+status.innerText = "❌ Fout bij verzenden naar database.";
+}
+} catch (err) {
+status.className = "fout";
+status.innerText = "❌ Geen verbinding met database.";
+}
+}
