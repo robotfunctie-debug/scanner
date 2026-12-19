@@ -1,9 +1,8 @@
-html
 <!DOCTYPE html>
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <title>Klas AR Kleurplaten Kiezen</title>
+  <title>Klas AR Kleurplaten Kiezen (60 kleurplaten)</title>
   <style>
     body {
       margin: 0;
@@ -17,17 +16,17 @@ html
     .actie-balk {
       margin-bottom: 18px;
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
       justify-content: center;
       z-index: 20;
     }
     select {
-      padding: 12px 16px;
+      padding: 11px 14px;
       border-radius: 10px;
       border: 2px solid #0066ff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       color: #222;
       background: white;
@@ -41,16 +40,21 @@ html
       background: #0066ff;
       color: white;
       border: none;
-      padding: 12px 22px;
+      padding: 12px 20px;
       border-radius: 10px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
       box-shadow: 0 3px 8px rgba(0,0,0,0.15);
     }
-    .knop:hover {
-      background: #0052cc;
+    .knop:hover { background: #0052cc; }
+    .knop-licht {
+      background: white;
+      color: #0066ff;
+      border: 2px solid #0066ff;
+      padding: 10px 14px;
     }
+    .knop-licht:hover { background: #f0f6ff; }
     .dropdown-menu {
       display: none;
       position: absolute;
@@ -64,9 +68,7 @@ html
       box-shadow: 0 6px 20px rgba(0,0,0,0.2);
       overflow: hidden;
     }
-    .dropdown-menu.open {
-      display: block;
-    }
+    .dropdown-menu.open { display: block; }
     .dropdown-item {
       width: 100%;
       padding: 12px 16px;
@@ -80,9 +82,7 @@ html
       justify-content: space-between;
       border-bottom: 1px solid #f0f0f0;
     }
-    .dropdown-item:last-child {
-      border-bottom: none;
-    }
+    .dropdown-item:last-child { border-bottom: none; }
     .dropdown-item:hover {
       background: #f0f6ff;
       color: #0066ff;
@@ -100,9 +100,6 @@ html
       position: relative;
       box-sizing: border-box;
       box-shadow: 0 0 10px rgba(0,0,0,0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
     #voorbeeldCanvas {
       width: 100%;
@@ -119,14 +116,9 @@ html
 <body>
 
   <div class="actie-balk">
-    <select id="keuzeMenu">
-      <option value="vis">🐟 Kleurplaat: Vis</option>
-      <option value="raket">🚀 Kleurplaat: Raket</option>
-      <option value="vlinder">🦋 Kleurplaat: Vlinder</option>
-      <option value="auto">🚗 Kleurplaat: Auto</option>
-      <option value="hart">❤️ Kleurplaat: Hart</option>
-      <option value="leeg">📄 Leeg tekenblad</option>
-    </select>
+    <select id="categorieMenu"></select>
+    <select id="tekeningMenu"></select>
+    <button class="knop knop-licht" id="randomKnop">🎲 Willekeurig</button>
 
     <div class="dropdown-wrapper">
       <button class="knop" id="hoofdKnop">⬇️ Downloaden ▾</button>
@@ -155,23 +147,144 @@ html
   </div>
 
   <script>
-    const keuzeMenu = document.getElementById("keuzeMenu");
+    const catalogus = {
+      onderwater: {
+        naam: "🌊 Onderwater (10)",
+        items: {
+          vis: "🐟 Vis",
+          haai: "🦈 Haai",
+          octopus: "🐙 Octopus",
+          krab: "🦀 Krab",
+          kwal: "🪼 Kwal",
+          walvis: "🐋 Walvis",
+          zeester: "⭐ Zeester",
+          dolfijn: "🐬 Dolfijn",
+          schelp: "🐚 Schelp",
+          zeepaardje: "🐎 Zeepaardje"
+        }
+      },
+      ruimte: {
+        naam: "🚀 Ruimte (10)",
+        items: {
+          raket: "🚀 Raket",
+          ufo: "🛸 Vliegende schotel",
+          planeet: "🪐 Planeet Saturnus",
+          ster: "⭐ Vallende ster",
+          maan: "🌙 Maan",
+          astronaut: "👩‍🚀 Astronaut",
+          komeet: "☄️ Komeet",
+          telescoop: "🔭 Telescoop",
+          satelliet: "🛰️ Satelliet",
+          alien: "👽 Alien"
+        }
+      },
+      dieren: {
+        naam: "🦁 Dieren (10)",
+        items: {
+          vlinder: "🦋 Vlinder",
+          kat: "🐱 Kat",
+          uil: "🦉 Uil",
+          slak: "🐌 Slak",
+          schildpad: "🐢 Schildpad",
+          hond: "🐶 Hond",
+          vogel: "🐦 Vogel",
+          lieveheersbeestje: "🐞 Lieveheersbeestje",
+          olifant: "🐘 Olifant",
+          varken: "🐷 Varken"
+        }
+      },
+      voertuigen: {
+        naam: "🚗 Voertuigen (10)",
+        items: {
+          auto: "🚗 Auto",
+          boot: "⛵ Zeilboot",
+          vliegtuig: "✈️ Vliegtuig",
+          trein: "🚂 Locomotief",
+          luchtballon: "🎈 Luchtballon",
+          fiets: "🚲 Fiets",
+          vrachtwagen: "🚚 Vrachtwagen",
+          helikopter: "🚁 Helikopter",
+          tractor: "🚜 Tractor",
+          bus: "🚌 Schoolbus"
+        }
+      },
+      natuur: {
+        naam: "🌸 Natuur (10)",
+        items: {
+          bloem: "🌸 Bloem",
+          boom: "🌳 Boom",
+          zon: "☀️ Zon",
+          regenboog: "🌈 Regenboog",
+          paddenstoel: "🍄 Paddenstoel",
+          wolk: "☁️ Wolk",
+          berg: "⛰️ Berg",
+          cactus: "🌵 Cactus",
+          sneeuwvlok: "❄️ Sneeuwvlok",
+          eikel: "🌰 Eikel"
+        }
+      },
+      feest: {
+        naam: "🎉 Feest & Fantasie (10)",
+        items: {
+          hart: "❤️ Hart",
+          kroon: "👑 Kroon",
+          taart: "🎂 Verjaardagstaart",
+          ijsje: "🍦 IJsje",
+          spookje: "👻 Vriendelijk spookje",
+          robot: "🤖 Robot",
+          kasteel: "🏰 Kasteel",
+          eenhoorn: "🦄 Eenhoorn",
+          toverstaf: "🪄 Toverstaf",
+          ballon: "🎈 Feestballon"
+        }
+      }
+    };
+
+    const categorieMenu = document.getElementById("categorieMenu");
+    const tekeningMenu = document.getElementById("tekeningMenu");
+    const randomKnop = document.getElementById("randomKnop");
     const voorbeeldCanvas = document.getElementById("voorbeeldCanvas");
     const hoofdKnop = document.getElementById("hoofdKnop");
     const dropdownMenu = document.getElementById("dropdownMenu");
+
+    for (const [key, cat] of Object.entries(catalogus)) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = cat.naam;
+      categorieMenu.appendChild(opt);
+    }
+
+    function vulTekeningMenu(catKey) {
+      tekeningMenu.innerHTML = "";
+      const items = catalogus[catKey].items;
+      for (const [key, label] of Object.entries(items)) {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = label;
+        tekeningMenu.appendChild(opt);
+      }
+      tekenOpCanvas(voorbeeldCanvas, tekeningMenu.value);
+    }
+
+    categorieMenu.addEventListener("change", () => vulTekeningMenu(categorieMenu.value));
+    tekeningMenu.addEventListener("change", () => tekenOpCanvas(voorbeeldCanvas, tekeningMenu.value));
+
+    randomKnop.addEventListener("click", () => {
+      const catKeys = Object.keys(catalogus);
+      const randCat = catKeys[Math.floor(Math.random() * catKeys.length)];
+      categorieMenu.value = randCat;
+      vulTekeningMenu(randCat);
+      const itemKeys = Object.keys(catalogus[randCat].items);
+      const randItem = itemKeys[Math.floor(Math.random() * itemKeys.length)];
+      tekeningMenu.value = randItem;
+      tekenOpCanvas(voorbeeldCanvas, randItem);
+    });
 
     hoofdKnop.addEventListener("click", (e) => {
       e.stopPropagation();
       dropdownMenu.classList.toggle("open");
     });
-
-    document.addEventListener("click", () => {
-      dropdownMenu.classList.remove("open");
-    });
-
-    keuzeMenu.addEventListener("change", () => {
-      tekenOpCanvas(voorbeeldCanvas, keuzeMenu.value);
-    });
+    document.addEventListener("click", () => dropdownMenu.classList.remove("open"));
 
     function tekenOpCanvas(c, keuze) {
       const ctx = c.getContext("2d");
@@ -183,21 +296,15 @@ html
       ctx.fillRect(0, 0, c.width, c.height);
 
       function tekenHoek(xMm, yMm) {
-        const x = xMm * schaal;
-        const y = yMm * schaal;
-        const buiten = 23 * schaal;
-        const rand = 3.5 * schaal;
-        const binnen = 5 * schaal;
-        const binnenOffset = 9 * schaal;
-
+        const x = xMm * schaal, y = yMm * schaal;
+        const buiten = 23 * schaal, rand = 3.5 * schaal;
+        const binnen = 5 * schaal, binnenOffset = 9 * schaal;
         ctx.lineWidth = rand;
         ctx.strokeStyle = "black";
         ctx.strokeRect(x + rand / 2, y + rand / 2, buiten - rand, buiten - rand);
-
         ctx.fillStyle = "black";
         ctx.fillRect(x + binnenOffset, y + binnenOffset, binnen, binnen);
       }
-
       tekenHoek(7, 7);
       tekenHoek(210 - 7 - 23, 7);
       tekenHoek(7, 297 - 7 - 23);
@@ -211,170 +318,16 @@ html
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
-      if (keuze === "vis") {
-        ctx.beginPath();
-        ctx.ellipse(-40, 0, 260, 160, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(220, 0);
-        ctx.lineTo(360, -130);
-        ctx.lineTo(360, 130);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-100, -155);
-        ctx.quadraticCurveTo(-20, -260, 80, -145);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(-130, 0, 90, -0.8, 0.8);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(-200, -40, 28, 0, Math.PI * 2);
-        ctx.stroke();
+      function oog(x, y, r = 20) {
+        ctx.fillStyle = "white";
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "black";
-        ctx.beginPath();
-        ctx.arc(-205, -40, 12, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (keuze === "raket") {
-        ctx.beginPath();
-        ctx.moveTo(0, -340);
-        ctx.quadraticCurveTo(170, -120, 130, 200);
-        ctx.lineTo(-130, 200);
-        ctx.quadraticCurveTo(-170, -120, 0, -340);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-135, 60);
-        ctx.lineTo(-240, 230);
-        ctx.lineTo(-130, 190);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(135, 60);
-        ctx.lineTo(240, 230);
-        ctx.lineTo(130, 190);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, -80, 65, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-80, 200);
-        ctx.quadraticCurveTo(0, 380, 80, 200);
-        ctx.stroke();
-      } else if (keuze === "vlinder") {
-        for (let kant of [-1, 1]) {
-          ctx.beginPath();
-          ctx.ellipse(kant * 170, -90, 150, 120, kant * -0.3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.ellipse(kant * 140, 110, 120, 95, kant * 0.3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(kant * 180, -90, 45, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(kant * 10, -190);
-          ctx.quadraticCurveTo(kant * 60, -290, kant * 100, -280);
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.ellipse(0, 10, 28, 210, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else if (keuze === "auto") {
-        ctx.beginPath();
-        ctx.roundRect(-300, -20, 600, 140, 30);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-180, -20);
-        ctx.lineTo(-110, -150);
-        ctx.lineTo(120, -150);
-        ctx.lineTo(190, -20);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-145, -35);
-        ctx.lineTo(-95, -130);
-        ctx.lineTo(-10, -130);
-        ctx.lineTo(-10, -35);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(15, -35);
-        ctx.lineTo(15, -130);
-        ctx.lineTo(105, -130);
-        ctx.lineTo(155, -35);
-        ctx.closePath();
-        ctx.stroke();
-        for (let wx of [-180, 180]) {
-          ctx.fillStyle = "white";
-          ctx.beginPath();
-          ctx.arc(wx, 125, 65, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(wx, 125, 25, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      } else if (keuze === "hart") {
-        ctx.beginPath();
-        ctx.moveTo(0, 240);
-        ctx.bezierCurveTo(-340, 20, -280, -260, 0, -90);
-        ctx.bezierCurveTo(280, -260, 340, 20, 0, 240);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "white";
       }
 
-      ctx.restore();
-    }
-
-    function downloadBestand(type) {
-      dropdownMenu.classList.remove("open");
-
-      if (type === "pdf") {
-        window.print();
-        return;
-      }
-
-      const naam = "kleurplaat-" + keuzeMenu.value;
-      const link = document.createElement("a");
-
-      if (type === "png") {
-        link.download = naam + ".png";
-        link.href = voorbeeldCanvas.toDataURL("image/png");
-      } else if (type === "jpg") { 
-link.download = naam + ".jpg";
-link.href = voorbeeldCanvas.toDataURL("image/jpeg", 0.92);
-} else if (type === "webp") {
-link.download = naam + ".webp";
-link.href = voorbeeldCanvas.toDataURL("image/webp", 0.92);
-} else if (type === "doc") {
-const imgData = voorbeeldCanvas.toDataURL("image/png");
-const wordHtml =  <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'> <head><meta charset='utf-8'></head> <body style='margin:0;padding:0;text-align:center;'> <img src='${imgData}' style='width:100%;max-width:750px;' /> </body></html>;
-const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
-link.download = naam + ".doc";
-link.href = URL.createObjectURL(blob);
-}
-link.click();
-}
-tekenOpCanvas(voorbeeldCanvas, keuzeMenu.value);
-
-
-
-5. Klik rechtsboven op **`Commit changes...`** en nogmaals op **`Commit changes`**.
-
----
-
-### Eén laatste check in `index.html`:
-Zorg dat de knop in **`index.html`** naar dit nieuwe bestand verwijst:
-```html
-<button onclick="window.open('kleurplaat_keuze.html', '_blank')">🎨 Kleurplaten</button>
+      function sterVorm(cx, cy, buitenR, binnenR, punten = 5) {
+        ctx.beginPath();
+        for (let i = 0; i < punten * 2; i++) {
+          const r = i % 2 === 0 ? buitenR : binnenR;
+          const a = (i * Math.PI) / punten - Math.PI / 2;
